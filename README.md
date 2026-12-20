@@ -5,9 +5,10 @@ An end-to-end tabular ML pipeline for **synthetic** customer churn prediction wi
 ## Pipeline flow
 
 ```text
-raw CSV -> validate -> train (staging) -> evaluate -> quality gate
-                                                        |-- pass --> registry/v{n}/ + champion.json
-                                                        '-- fail --> reject (non-zero exit)
+raw CSV -> validate -> train (staging) -> evaluate (val) -> quality gate
+                                                              |-- pass --> registry/v{n}/ + champion.json
+                                                              '-- fail --> reject (non-zero exit)
+                                           (test set scored only after gate decision for reporting)
 ```
 
 ## Registry layout
@@ -19,7 +20,7 @@ registry/
   champion.json       # pointer + metrics for current promoted version
   v1/
     model.joblib      # full sklearn Pipeline (preprocessing + estimator)
-    metrics.json      # train, val, final test metrics, and gate decision
+    metrics.json      # train, val, post-gate test metrics, and gate decision
     config.json       # exact config snapshot used for this run
     data_hash.txt     # SHA-256 of the training CSV
     timestamp.txt     # UTC promotion timestamp
@@ -27,7 +28,17 @@ registry/
     ...
 ```
 
-Version numbers increment only when a candidate clears both the minimum `gate.threshold` and beats the current champion by `gate.min_delta`.
+Version numbers increment only when a candidate clears both `gate.threshold` and beats the current champion by `gate.min_delta`.
+
+## Usage
+
+```bash
+pip install -r requirements.txt
+make generate-data              # creates data/raw/churn.csv (1,200 synthetic rows) + 200-row sample
+make pipeline MODEL=logreg      # validate -> train -> evaluate -> gate
+make predict                    # score data/sample_churn.csv using latest champion
+make test                       # run pytest suite
+```
 
 ## Modules
 
@@ -37,3 +48,4 @@ Version numbers increment only when a candidate clears both the minimum `gate.th
 - `pipeline/evaluate.py`: validation scoring (and optional `--include-test` final reporting only).
 - `pipeline/registry.py`: quality gate, atomic champion pointer updates, and `v{n}/` promotion.
 - `pipeline/predict.py`: champion loading, input contract validation (minus target), and batch predictions.
+- `pipeline/run.py`: single-command orchestrator with total runtime reporting.
