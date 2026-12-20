@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local secrets
+.env
+*.pem
+*.key
+
+# Generated data, staging artifacts, reports, and promoted model versions
+data/raw/
+staging/
+reports/
+registry/v*/
+registry/champion.json
+registry/*.tmp
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
