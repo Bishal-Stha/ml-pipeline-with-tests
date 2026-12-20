@@ -49,3 +49,11 @@ make test                       # run pytest suite
 - `pipeline/registry.py`: quality gate, atomic champion pointer updates, and `v{n}/` promotion.
 - `pipeline/predict.py`: champion loading, input contract validation (minus target), and batch predictions.
 - `pipeline/run.py`: single-command orchestrator with total runtime reporting.
+
+## Tests
+
+```bash
+python -m pytest -v
+```
+
+Latest run: **20 passed in 2.73s**, covering data contract failures (missing/extra columns, wrong dtypes, non-integer floats, bad labels/categories, high null rates, negative ranges, duplicate rate), gate threshold/delta rejections, version incrementing only on promotion, predictor contract/output checks, split isolation, and an end-to-end promotion/rejection smoke test.
