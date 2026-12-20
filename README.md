@@ -10,6 +10,16 @@ raw CSV -> validate -> train (staging) -> evaluate -> quality gate
                                                         '-- fail --> reject (non-zero exit)
 ```
 
-## Status
+## Implemented so far
 
-Project scaffold, config contract, and dependencies are in place. Stage modules and tests are being added step by step.
+- `config.yaml`: explicit data contract, split settings, model definitions, and gate rules.
+- `pipeline/generate_data.py`: reproducible synthetic customer churn dataset generator.
+- `data/sample_churn.csv`: 200-row committed synthetic sample for quick checks and tests.
+- `pipeline/validate.py`: checks schema, dtypes, null rates, duplicate rate, allowed categorical/label values, and numeric ranges, writing a JSON report and exiting non-zero on failure.
+
+## Quick start (data & validation)
+
+```bash
+python -m pipeline.generate_data --sample-output data/sample_churn.csv
+python -m pipeline.validate --data data/raw/churn.csv
+```
