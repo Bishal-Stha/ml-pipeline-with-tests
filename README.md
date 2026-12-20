@@ -10,20 +10,30 @@ raw CSV -> validate -> train (staging) -> evaluate -> quality gate
                                                         '-- fail --> reject (non-zero exit)
 ```
 
-## Implemented so far
+## Registry layout
 
-- `config.yaml`: explicit data contract, split settings, model definitions, and gate rules.
-- `pipeline/generate_data.py`: reproducible synthetic customer churn dataset generator.
-- `data/sample_churn.csv`: 200-row committed synthetic sample for quick checks and tests.
-- `pipeline/validate.py`: checks schema, dtypes, null rates, duplicate rate, allowed categorical/label values, and numeric ranges, writing a JSON report and exiting non-zero on failure.
-- `pipeline/train.py`: fixed-seed stratified 60/20/20 train/val/test split, leak-free sklearn `Pipeline` (preprocessing fit strictly on train), writes staged artifacts to `staging/`.
-- `pipeline/evaluate.py`: evaluates staged candidate on validation set and (only with `--include-test`) reports held-out test metrics separately.
+Generated locally at runtime (gitignored so binaries stay out of git):
 
-## Quick start (through evaluation)
-
-```bash
-python -m pipeline.generate_data --sample-output data/sample_churn.csv
-python -m pipeline.validate --data data/raw/churn.csv
-python -m pipeline.train --model logreg
-python -m pipeline.evaluate --include-test
+```text
+registry/
+  champion.json       # pointer + metrics for current promoted version
+  v1/
+    model.joblib      # full sklearn Pipeline (preprocessing + estimator)
+    metrics.json      # train, val, final test metrics, and gate decision
+    config.json       # exact config snapshot used for this run
+    data_hash.txt     # SHA-256 of the training CSV
+    timestamp.txt     # UTC promotion timestamp
+  v2/
+    ...
 ```
+
+Version numbers increment only when a candidate clears both the minimum `gate.threshold` and beats the current champion by `gate.min_delta`.
+
+## Modules
+
+- `pipeline/generate_data.py`: reproducible synthetic churn dataset generator.
+- `pipeline/validate.py`: data contract validator (schema, dtypes, null rates, duplicates, allowed values, ranges).
+- `pipeline/train.py`: fixed-seed stratified 60/20/20 split and leak-free sklearn `Pipeline` training into `staging/`.
+- `pipeline/evaluate.py`: validation scoring (and optional `--include-test` final reporting only).
+- `pipeline/registry.py`: quality gate, atomic champion pointer updates, and `v{n}/` promotion.
+- `pipeline/predict.py`: champion loading, input contract validation (minus target), and batch predictions.
